@@ -1,0 +1,462 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Product Management System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e3a8a;
+        }
+
+        h3 {
+            color: #334155;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 9px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 3px;
+        }
+
+        .add {
+            background: #2563eb;
+            color: white;
+        }
+
+        .clear {
+            background: #64748b;
+            color: white;
+        }
+
+        .edit {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .delete {
+            background: #dc2626;
+            color: white;
+        }
+
+        .plus {
+            background: #16a34a;
+            color: white;
+            font-size: 16px;
+        }
+
+        .minus {
+            background: #dc2626;
+            color: white;
+            font-size: 16px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: #1e3a8a;
+            color: white;
+        }
+
+        .quantity {
+            font-weight: bold;
+            font-size: 16px;
+            padding: 5px;
+        }
+
+        #message {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+
+        .form-buttons {
+            margin-top: 10px;
+        }
+
+        @media(max-width: 650px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                padding: 12px;
+                overflow-x: auto;
+            }
+
+            table {
+                min-width: 650px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Product Management System</h1>
+
+    <h3>Add / Update Product</h3>
+
+    <form id="productForm">
+
+        <input type="hidden" id="productId">
+
+        <input
+                type="text"
+                id="name"
+                placeholder="Enter Product Name"
+                required
+        >
+
+        <input
+                type="text"
+                id="address"
+                placeholder="Enter Address"
+                required
+        >
+
+        <input
+                type="number"
+                id="quantity"
+                placeholder="Enter Quantity"
+                min="0"
+                value="0"
+                required
+        >
+
+        <div class="form-buttons">
+
+            <button type="submit" class="add" id="submitBtn">
+                Add Product
+            </button>
+
+            <button type="button" class="clear" onclick="resetForm()">
+                Clear
+            </button>
+
+        </div>
+
+    </form>
+
+    <p id="message"></p>
+
+    <h3>Product List</h3>
+
+    <table>
+
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Address</th>
+            <th>Quantity</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+
+        <tbody id="productTable">
+        </tbody>
+
+    </table>
+
+</div>
+
+<script>
+
+    const API = "/products";
+
+    // Display all products
+    async function loadProducts() {
+
+        try {
+
+            const response = await fetch(API);
+
+            if (!response.ok) {
+                throw new Error("Unable to load products");
+            }
+
+            const products = await response.json();
+
+            const table = document.getElementById("productTable");
+
+            table.innerHTML = "";
+
+            products.forEach(product => {
+
+                const row = document.createElement("tr");
+
+                // ID
+                const idCell = document.createElement("td");
+                idCell.textContent = product.id;
+                row.appendChild(idCell);
+
+                // Name
+                const nameCell = document.createElement("td");
+                nameCell.textContent = product.name;
+                row.appendChild(nameCell);
+
+                // Address
+                const addressCell = document.createElement("td");
+                addressCell.textContent = product.address;
+                row.appendChild(addressCell);
+
+                // Quantity
+                const quantityCell = document.createElement("td");
+
+                const minusBtn = document.createElement("button");
+                minusBtn.textContent = "-";
+                minusBtn.className = "minus";
+                minusBtn.onclick = () => changeQuantity(product.id, "decrement");
+
+                const quantity = document.createElement("span");
+                quantity.className = "quantity";
+                quantity.textContent = product.quantity ?? 0;
+
+                const plusBtn = document.createElement("button");
+                plusBtn.textContent = "+";
+                plusBtn.className = "plus";
+                plusBtn.onclick = () => changeQuantity(product.id, "increment");
+
+                quantityCell.appendChild(minusBtn);
+                quantityCell.appendChild(quantity);
+                quantityCell.appendChild(plusBtn);
+
+                row.appendChild(quantityCell);
+
+                // Actions
+                const actionsCell = document.createElement("td");
+
+                const editBtn = document.createElement("button");
+                editBtn.textContent = "Edit";
+                editBtn.className = "edit";
+                editBtn.onclick = () => editProduct(product);
+
+                const deleteBtn = document.createElement("button");
+                deleteBtn.textContent = "Delete";
+                deleteBtn.className = "delete";
+                deleteBtn.onclick = () => deleteProduct(product.id);
+
+                actionsCell.appendChild(editBtn);
+                actionsCell.appendChild(deleteBtn);
+
+                row.appendChild(actionsCell);
+
+                table.appendChild(row);
+
+            });
+
+        } catch (error) {
+
+            showMessage(error.message, true);
+
+        }
+    }
+
+
+    // Add or Update product
+    document.getElementById("productForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const id = document.getElementById("productId").value;
+
+            const product = {
+
+                name: document.getElementById("name").value,
+
+                address: document.getElementById("address").value,
+
+                quantity: Number(document.getElementById("quantity").value)
+
+            };
+
+            const method = id ? "PUT" : "POST";
+
+            const url = id ? `${API}/${id}` : API;
+
+            try {
+
+                const response = await fetch(url, {
+
+                    method: method,
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(product)
+
+                });
+
+                if (!response.ok) {
+                    throw new Error("Unable to save product");
+                }
+
+                showMessage(id ? "Product updated successfully!" : "Product added successfully!");
+
+                resetForm();
+
+                loadProducts();
+
+            } catch (error) {
+
+                showMessage(error.message, true);
+
+            }
+
+        });
+
+
+    // Edit product
+    function editProduct(product) {
+
+        document.getElementById("productId").value = product.id;
+
+        document.getElementById("name").value = product.name;
+
+        document.getElementById("address").value = product.address;
+
+        document.getElementById("quantity").value = product.quantity ?? 0;
+
+        document.getElementById("submitBtn").textContent = "Update Product";
+
+        window.scrollTo(0, 0);
+
+    }
+
+
+    // Increment and Decrement quantity
+    async function changeQuantity(id, action) {
+
+        try {
+
+            const response = await fetch(`${API}/${id}/${action}`, {
+
+                method: "PUT"
+
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to update quantity");
+            }
+
+            loadProducts();
+
+        } catch (error) {
+
+            showMessage(error.message, true);
+
+        }
+
+    }
+
+
+    // Delete product
+    async function deleteProduct(id) {
+
+        if (!confirm("Are you sure you want to delete this product?")) {
+            return;
+        }
+
+        try {
+
+            const response = await fetch(`${API}/${id}`, {
+
+                method: "DELETE"
+
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to delete product");
+            }
+
+            showMessage("Product deleted successfully!");
+
+            loadProducts();
+
+        } catch (error) {
+
+            showMessage(error.message, true);
+
+        }
+
+    }
+
+
+    // Clear form
+    function resetForm() {
+
+        document.getElementById("productForm").reset();
+
+        document.getElementById("productId").value = "";
+
+        document.getElementById("quantity").value = 0;
+
+        document.getElementById("submitBtn").textContent = "Add Product";
+
+    }
+
+
+    // Display messages
+    function showMessage(message, isError = false) {
+
+        const element = document.getElementById("message");
+
+        element.textContent = message;
+
+        element.style.color = isError ? "red" : "green";
+
+    }
+
+
+    // Load products when page opens
+    loadProducts();
+
+</script>
+
+</body>
+</html>

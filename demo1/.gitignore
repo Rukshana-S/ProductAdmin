@@ -1,0 +1,22 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+
+# Frontend
+**/node_modules/
+**/dist/
+
+# Backend
+**/build/
+**/.gradle/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
